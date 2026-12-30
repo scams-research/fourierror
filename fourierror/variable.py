@@ -255,13 +255,12 @@ class CovVariable(sc.Variable):
 
     @covariance.setter
     def covariance(self, cov: Any) -> None:
-        """The full covariance matrix, with dims ``(*dims, *mirror(dims))``.
+        """Replace the full covariance matrix, with dims ``(*dims, *mirror(dims))``.
 
-        A copy. Returning the stored matrix would let a caller write through the
-        accessor -- ``var.covariance.values[0, 0] = x`` -- and leave the
-        ``variances == diag(covariance)`` invariant broken with no error. Bind
-        it to a local name if you read it repeatedly; it is ``N x N``. Assigning
-        replaces the covariance and updates the variances to match.
+        Assigning replaces the covariance and updates the variances to match
+        its diagonal. Use the getter to read the covariance; it returns a
+        copy, so bind it to a local name if you read it repeatedly (it is
+        ``N x N``).
         """
         cov = self._coerce_covariance(
             cov, tuple(self.dims), tuple(self.shape), self.unit
