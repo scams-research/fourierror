@@ -203,6 +203,25 @@ def test_power_matches_reference():
     np.testing.assert_allclose(cov_matrix(a**3), expected, rtol=1e-5)
 
 
+def test_zero_power_has_exactly_zero_covariance():
+    # x**0 is constant, so the covariance must be exactly zero -- including
+    # for elements whose value is 0, where the general derivative formula
+    # evaluates to 0 * inf = nan.
+    a = covariance_array(dims=["x"], values=[0.0, 2.0], covariance=COV2)
+    result = a**0
+    np.testing.assert_array_equal(result.values, [1.0, 1.0])
+    np.testing.assert_array_equal(result.variances, [0.0, 0.0])
+    np.testing.assert_array_equal(cov_matrix(result), np.zeros((2, 2)))
+
+
+def test_zero_power_with_unit():
+    a = covariance_array(dims=["x"], values=[0.0, 2.0], covariance=COV2, unit="m")
+    result = a**0
+    assert result.unit == sc.Unit("dimensionless")
+    assert result.covariance.unit == sc.Unit("dimensionless")
+    np.testing.assert_array_equal(cov_matrix(result), np.zeros((2, 2)))
+
+
 @pytest.mark.parametrize(
     ("name", "func", "unit"),
     [
