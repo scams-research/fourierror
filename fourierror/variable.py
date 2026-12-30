@@ -140,7 +140,9 @@ class CovVariable(sc.Variable):
     unit:
         Physical unit of the values; the covariance carries ``unit**2``.
     dtype:
-        Element type, deduced from ``values`` if omitted.
+        Element type, deduced from ``values`` if omitted; defaults to float64.
+        The covariance and variances always match it, as scipp requires
+        values and variances to share a dtype.
 
     Examples
     --------
@@ -174,8 +176,10 @@ class CovVariable(sc.Variable):
         """Create the variable; see the class docstring for the parameters."""
         dims = tuple(dims)
         _check_dim_labels(dims)
-        values = np.asarray(values, dtype=np.float64)
-        cov = self._coerce_covariance(covariance, dims, values.shape, unit)
+        values = np.asarray(values, dtype=np.float64 if dtype is None else dtype)
+        cov = self._coerce_covariance(
+            covariance, dims, values.shape, unit, values.dtype
+        )
         n = int(np.prod(values.shape, dtype=int))
         variances = np.diag(_matrix(cov, n)).reshape(values.shape).copy()
         super().__init__(
@@ -191,29 +195,38 @@ class CovVariable(sc.Variable):
 
     @staticmethod
     def _coerce_covariance(
-        covariance: Any, dims: tuple[str, ...], shape: tuple[int, ...], unit: Any
+        covariance: Any,
+        dims: tuple[str, ...],
+        shape: tuple[int, ...],
+        unit: Any,
+        dtype: Any,
     ) -> sc.Variable:
         """Convert ``covariance`` to a ``Variable`` in the canonical layout.
 
         ``None`` gives a zero covariance; a ``Variable`` is transposed and
         converted to ``unit**2``; anything else is reshaped to
-        ``(*shape, *shape)``.
+        ``(*shape, *shape)``. The result always has ``dtype``, matching the
+        values, as scipp requires variances and values to share a dtype.
         """
         cov_dims = _cov_dims(dims)
         cov_shape = (*shape, *shape)
         cov_unit = _as_unit(unit) ** 2
         if covariance is None:
-            return sc.zeros(dims=list(cov_dims), shape=list(cov_shape), unit=cov_unit)
+            return sc.zeros(
+                dims=list(cov_dims), shape=list(cov_shape), unit=cov_unit, dtype=dtype
+            )
         if isinstance(covariance, sc.Variable):
             cov = _values_only(covariance)
             if tuple(cov.dims) != cov_dims:
                 cov = cov.transpose(list(cov_dims))
             if cov.unit != cov_unit:
                 cov = cov.to(unit=cov_unit)
+            if cov.values.dtype != dtype:
+                cov = cov.to(dtype=dtype)
             return cov.copy()
         return sc.array(
             dims=list(cov_dims),
-            values=np.asarray(covariance, dtype=np.float64).reshape(cov_shape),
+            values=np.asarray(covariance, dtype=dtype).reshape(cov_shape),
             unit=cov_unit,
         )
 
@@ -264,7 +277,7 @@ class CovVariable(sc.Variable):
         replaces the covariance and updates the variances to match.
         """
         cov = self._coerce_covariance(
-            cov, tuple(self.dims), tuple(self.shape), self.unit
+            cov, tuple(self.dims), tuple(self.shape), self.unit, self.values.dtype
         )
         self._covariance = cov
         sc.Variable.variances.fset(  # type: ignore[union-attr]
