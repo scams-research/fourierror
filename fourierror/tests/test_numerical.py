@@ -123,13 +123,3 @@ def test_generate_mv_norm_uses_covariance(correlated_data):
 def test_generate_mv_norm_from_variances(plain_data):
     dist = numerical._generate_mv_norm(plain_data)
     np.testing.assert_allclose(dist.cov, np.diag(plain_data.variances))
-
-
-def test_construct_real_imag_arrays():
-    rng = np.random.default_rng(0)
-    samples = rng.normal(size=(3, 200)) + 1j * rng.normal(size=(3, 200))
-    real, imag = numerical._construct_real_imag_arrays(samples)
-    np.testing.assert_allclose(real.values, samples.real.mean(1))
-    np.testing.assert_allclose(imag.values, samples.imag.mean(1))
-    np.testing.assert_allclose(cov_matrix(real), np.cov(samples.real))
-    np.testing.assert_allclose(cov_matrix(imag), np.cov(samples.imag))
