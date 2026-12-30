@@ -137,20 +137,13 @@ def fft(
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
     """
     validate_input(data, coord)
-    d = data.coords[coord][1:] - data.coords[coord][:-1]
-    if not sc.allclose(d, d[0]):
-        raise TypeError("Values must be evenly spaced to compute a DFT.")
+    freq = frequencies(data, coord)
 
     mv_norm = _generate_mv_norm(data)
 
     f_samples = (2 / data.values.size) * np.fft.fft(
         mv_norm.rvs(n_samples, random_state=random_state)
     ).T
-
-    freq_array = np.fft.fftfreq(data.values.size, d[0].value) * 2 * np.pi
-    freq = sc.array(
-        dims=["omega"], values=freq_array, unit=(1 / data.coords[coord]).unit
-    )
 
     return construct_output(
         f_samples.real.mean(1),
