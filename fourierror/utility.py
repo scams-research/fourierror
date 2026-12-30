@@ -41,13 +41,21 @@ def is_diagonal(A, tol=1e-12) -> bool:
     """Check whether a matrix is diagonal to within a tolerance.
 
     :param A: The matrix to check, as anything ``numpy.asarray`` accepts.
-    :param tol: Absolute tolerance on the off-diagonal elements. Optional,
-        defaults to 1e-12.
+    :param tol: Relative tolerance on the off-diagonal elements: an
+        off-diagonal element is considered zero when it is within
+        ``tol * max(abs(diag(A)))`` of zero. Relative (rather than absolute)
+        scaling keeps the check meaningful at any magnitude of the
+        covariance. Optional, defaults to 1e-12.
 
     :returns: ``True`` if every off-diagonal element is within ``tol`` of zero.
     """
     A = np.asarray(A)
-    return np.allclose(A, np.diag(np.diag(A)), atol=tol)
+    if A.size == 0:
+        return True
+    diagonal = np.diag(A)
+    off_diagonal = A - np.diag(diagonal)
+    scale = np.abs(diagonal).max()
+    return bool(np.all(np.abs(off_diagonal) <= tol * scale))
 
 
 def construct_output(
@@ -65,8 +73,8 @@ def construct_output(
     :param var_real: Covariance matrix of the real part.
     :param var_imag: Covariance matrix of the imaginary part.
     :param freq: Frequency coordinate, with dimension ``omega``.
-    :param diag_tol: Tolerance used to decide if a covariance matrix is
-        diagonal. Optional, defaults to 1e-12.
+    :param diag_tol: Relative tolerance used to decide if a covariance matrix
+        is diagonal (see :func:`is_diagonal`). Optional, defaults to 1e-12.
 
     :returns: A scipp DataGroup with ``real`` and ``imag`` entries.
     """
