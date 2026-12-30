@@ -9,6 +9,7 @@ import numpy as np
 import scipp as sc
 from scipy.stats import multivariate_normal
 
+from .data_array import CovDataArray
 from .freq import frequencies
 from .variable import CovVariable
 from .utility import construct_output, validate_input
@@ -22,8 +23,8 @@ def _generate_mv_norm(data: sc.DataArray) -> multivariate_normal:
 
     :returns: A scipy.stats.rv_continuous object that can be sampled.
     """
-    if hasattr(data.data, "covariance"):
-        cov = data.data.covariance.values
+    if isinstance(data, CovDataArray):
+        cov = data._covariance_matrix()
     else:
         cov = np.diag(data.variances)
     return multivariate_normal(mean=data.values, cov=cov, allow_singular=True)

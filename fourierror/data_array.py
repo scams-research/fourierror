@@ -212,6 +212,17 @@ class CovDataArray(sc.DataArray):
         """The correlation matrix of the data."""
         return self.data.correlation
 
+    def _covariance_matrix(self) -> np.ndarray:
+        """The covariance as an ``(n, n)`` array, without copying.
+
+        Internal helper for consumers in this package: the public
+        ``covariance`` property returns a copy to protect the
+        ``variances == diag(covariance)`` invariant, which makes it unsafe
+        to use in hot paths where the matrix is only read.
+        """
+        n = int(np.prod(self.shape, dtype=int))
+        return np.asarray(self._covariance.values).reshape(n, n)
+
     def __repr__(self) -> str:
         """Return the scipp representation, prefixed with the class name."""
         return f"<CovDataArray>\n{sc.DataArray.__repr__(self)}"
