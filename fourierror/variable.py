@@ -783,12 +783,16 @@ for _op in (
     "__rmod__",
     "__imod__",
     "__and__",
+    "__rand__",
     "__or__",
+    "__ror__",
     "__xor__",
+    "__rxor__",
     "__iand__",
     "__ior__",
     "__ixor__",
     "__invert__",
+    "__rpow__",
 ):
     setattr(CovVariable, _op, _unsupported_method(_op))
 del _op
