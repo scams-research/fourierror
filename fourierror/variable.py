@@ -850,13 +850,27 @@ _LOSSY = (
 _ORIGINAL_FUNCTIONS: dict[str, Any] = {}
 
 
-def _contains_covariance(obj: Any, _depth: int = 0) -> bool:
-    """Whether a covariance-carrying object is anywhere inside an argument.
+_COVARIANCE_TYPES: tuple[type, ...] | None = None
 
-    Duck-typed on ``_covariance`` so that ``CovDataArray`` is recognised
-    without importing it (that module imports this one).
+
+def _covariance_types() -> tuple[type, ...]:
+    """The covariance-carrying classes, resolved once on first use.
+
+    Resolved lazily because :mod:`fourierror.data_array` imports this module,
+    so a module-level import would be circular. Caching keeps the per-call
+    cost of the checks below at a single ``isinstance``.
     """
-    if isinstance(obj, sc.Variable | sc.DataArray) and hasattr(obj, "_covariance"):
+    global _COVARIANCE_TYPES
+    if _COVARIANCE_TYPES is None:
+        from .data_array import CovDataArray
+
+        _COVARIANCE_TYPES = (CovVariable, CovDataArray)
+    return _COVARIANCE_TYPES
+
+
+def _contains_covariance(obj: Any, _depth: int = 0) -> bool:
+    """Whether a covariance-carrying object is anywhere inside an argument."""
+    if isinstance(obj, _covariance_types()):
         return True
     if _depth > 3:
         return False
@@ -974,7 +988,7 @@ def _make_deferring_operator(original: Any) -> Any:
     @functools.wraps(original)
     def wrapper(self: Any, other: Any) -> Any:
         """Return ``NotImplemented`` if ``other`` carries a covariance."""
-        if hasattr(other, "_covariance"):
+        if isinstance(other, _covariance_types()):
             # Hand the operation to the covariance-carrying operand's reflected
             # method. Python only does this automatically when the right operand
             # is a *subclass* of the left one's type, which is not the case for

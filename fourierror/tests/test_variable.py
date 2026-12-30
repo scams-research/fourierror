@@ -549,6 +549,30 @@ def test_uninstall_dispatch_restores_scipp(a):
     assert type(sc.sum(sc.DataGroup({"a": a}), "x")["a"]) is sc.Variable
 
 
+# -- covariance detection ---------------------------------------------------
+
+
+def test_contains_covariance_detects_both_classes(a):
+    from fourierror.data_array import CovDataArray
+    from fourierror.variable import _contains_covariance
+
+    da = CovDataArray(data=a, coords={"x": sc.arange("x", 3.0)})
+    assert _contains_covariance(a)
+    assert _contains_covariance(da)
+    assert _contains_covariance(sc.DataGroup({"a": a}))
+    assert _contains_covariance([da])
+    assert not _contains_covariance(sc.array(dims=["x"], values=[1.0]))
+
+
+def test_contains_covariance_ignores_foreign_covariance_attributes():
+    from fourierror.variable import _contains_covariance
+
+    class Foreign:
+        _covariance = None
+
+    assert not _contains_covariance(Foreign())
+
+
 # -- construction edge cases ------------------------------------------------
 
 
