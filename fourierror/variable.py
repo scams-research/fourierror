@@ -5,7 +5,7 @@ from __future__ import annotations
 import functools
 import inspect
 from collections.abc import Iterable, Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -109,7 +109,7 @@ def _values_only(var: sc.Variable) -> sc.Variable:
     if var.variances is None:
         return var
     out = var.copy()
-    sc.Variable.variances.fset(out, None)  # type: ignore[union-attr]
+    sc.Variable.variances.fset(out, None)  # type: ignore[attr-defined]
     return out
 
 
@@ -267,7 +267,7 @@ class CovVariable(sc.Variable):
             cov, tuple(self.dims), tuple(self.shape), self.unit
         )
         self._covariance = cov
-        sc.Variable.variances.fset(  # type: ignore[union-attr]
+        sc.Variable.variances.fset(  # type: ignore[attr-defined]
             self, np.diag(_matrix(cov, self._n)).reshape(self.shape).copy()
         )
 
@@ -291,7 +291,7 @@ class CovVariable(sc.Variable):
         """The total number of elements."""
         return int(np.prod(self.shape, dtype=int))
 
-    @sc.Variable.variances.setter  # type: ignore[misc]
+    @sc.Variable.variances.setter  # type: ignore[attr-defined, untyped-decorator]
     def variances(self, _: Any) -> None:
         """The variances, i.e. the diagonal of :attr:`covariance`.
 
@@ -364,7 +364,7 @@ class CovVariable(sc.Variable):
                 values=np.diag(np.asarray(other.variances).reshape(n)).reshape(
                     (*other.shape, *other.shape)
                 ),
-                unit=other.unit**2,
+                unit=cast(sc.Unit, other.unit) ** 2,
             )
         return None
 
@@ -653,7 +653,7 @@ def _unsupported_method(name: str) -> Any:
         )
 
     fail.__name__ = name
-    fail._covariance_unsupported = True
+    fail._covariance_unsupported = True  # type: ignore[attr-defined]
     fail.__qualname__ = f"CovVariable.{name}"
     return fail
 
@@ -767,7 +767,7 @@ def concat(variables: Sequence[CovVariable], dim: str) -> CovVariable:
     cov = sc.array(
         dims=list(_cov_dims(base.dims)),
         values=out.reshape((*base.shape, *base.shape)),
-        unit=base.unit**2,
+        unit=cast(sc.Unit, base.unit) ** 2,
     )
     return CovVariable._wrap(base, cov)
 

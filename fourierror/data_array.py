@@ -5,7 +5,7 @@ from __future__ import annotations
 import functools
 import inspect
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from .variable import (
@@ -54,8 +54,8 @@ def _same_data(a: Any, b: Any) -> bool:
     try:
         return bool(
             np.shares_memory(
-                sc.DataArray.data.fget(a).values,  # type: ignore[union-attr]
-                sc.DataArray.data.fget(b).values,  # type: ignore[union-attr]
+                sc.DataArray.data.fget(a).values,  # type: ignore[attr-defined]
+                sc.DataArray.data.fget(b).values,  # type: ignore[attr-defined]
             )
         )
     except (TypeError, ValueError):
@@ -150,7 +150,7 @@ class CovDataArray(sc.DataArray):
         marginal uncertainties are preserved.
         """
         return sc.DataArray(
-            data=sc.DataArray.data.fget(self),  # type: ignore[union-attr]
+            data=sc.DataArray.data.fget(self),  # type: ignore[attr-defined]
             coords=dict(self.coords),
             masks=dict(self.masks),
             name=self.name,
@@ -162,7 +162,7 @@ class CovDataArray(sc.DataArray):
     def data(self) -> CovVariable:
         """The data, as a :class:`CovVariable`."""
         return CovVariable._wrap(
-            sc.DataArray.data.fget(self),  # type: ignore[union-attr]
+            sc.DataArray.data.fget(self),  # type: ignore[attr-defined]
             self._covariance,
         )
 
@@ -178,7 +178,7 @@ class CovDataArray(sc.DataArray):
             if isinstance(value, CovVariable)
             else CovVariable.from_variable(value)
         )
-        sc.DataArray.data.fset(self, cv.to_variable())  # type: ignore[union-attr]
+        sc.DataArray.data.fset(self, cv.to_variable())  # type: ignore[attr-defined]
         self._covariance = cv.covariance
 
     @property
@@ -203,7 +203,7 @@ class CovDataArray(sc.DataArray):
         updates the variances to match.
         """
         self.data = CovVariable.from_variable(
-            sc.DataArray.data.fget(self),  # type: ignore[union-attr]
+            sc.DataArray.data.fget(self),  # type: ignore[attr-defined]
             cov,
         )
 
@@ -370,7 +370,7 @@ class CovDataArray(sc.DataArray):
         cov = sc.array(
             dims=list(_cov_dims(base.dims)),
             values=selected.reshape((*base.shape, *base.shape)),
-            unit=self.unit**2,
+            unit=cast(sc.Unit, self.unit) ** 2,
         )
         return type(self)._from_base(base, cov)
 
@@ -448,7 +448,7 @@ def _unsupported_method(name: str) -> Any:
         )
 
     fail.__name__ = name
-    fail._covariance_unsupported = True
+    fail._covariance_unsupported = True  # type: ignore[attr-defined]
     fail.__qualname__ = f"CovDataArray.{name}"
     return fail
 

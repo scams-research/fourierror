@@ -53,7 +53,7 @@ def dft(
     n_samples: int = 5_000,
     random_state: None | int | np.random.Generator = None,
     diag_tol: float = 1e-12,
-) -> sc.DataGroup:
+) -> sc.DataGroup[sc.DataArray]:
     """
     Perform a numerical discrete Fourier transform.
 
@@ -108,7 +108,7 @@ def fft(
     n_samples: int = 5_000,
     random_state: None | int | np.random.Generator = None,
     diag_tol: float = 1e-12,
-) -> sc.DataGroup:
+) -> sc.DataGroup[sc.DataArray]:
     """
     Perform a numerical fast Fourier transform.
 

@@ -1,5 +1,7 @@
 """Helpers shared by the analytical and numerical transforms."""
 
+from typing import Any
+
 import numpy as np
 import scipp as sc
 
@@ -37,7 +39,7 @@ def validate_input(data: sc.DataArray, coord: str) -> None:
         )
 
 
-def is_diagonal(A, tol=1e-12) -> bool:
+def is_diagonal(A: Any, tol: float = 1e-12) -> bool:
     """Check whether a matrix is diagonal to within a tolerance.
 
     :param A: The matrix to check, as anything ``numpy.asarray`` accepts.
@@ -51,8 +53,13 @@ def is_diagonal(A, tol=1e-12) -> bool:
 
 
 def construct_output(
-    x_real, x_imag, var_real, var_imag, freq, diag_tol=1e-12
-) -> sc.DataGroup:
+    x_real: np.ndarray,
+    x_imag: np.ndarray,
+    var_real: np.ndarray,
+    var_imag: np.ndarray,
+    freq: sc.Variable,
+    diag_tol: float = 1e-12,
+) -> sc.DataGroup[sc.DataArray]:
     """Assemble the real and imaginary parts of a transform into a DataGroup.
 
     Each part is returned as a plain ``scipp.DataArray`` with variances if its
