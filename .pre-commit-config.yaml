@@ -16,3 +16,9 @@ repos:
         types: [python]
         files: ^fourierror/
         exclude: ^fourierror/tests/
+      - id: citation-version
+        name: citation version
+        entry: python scripts/check_citation_version.py
+        language: system
+        files: ^(CITATION.cff|fourierror/__init__.py)$
+        pass_filenames: false
