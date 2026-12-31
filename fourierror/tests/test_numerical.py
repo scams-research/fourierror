@@ -113,7 +113,8 @@ def test_uneven_spacing_raises(method):
     with pytest.raises(TypeError, match="evenly spaced"):
         method(da, "x")
 
-        
+
+@pytest.mark.parametrize("method", METHODS)
 @pytest.mark.parametrize("n_samples", [0, 1])
 def test_too_few_samples_raises(method, plain_data, n_samples):
     with pytest.raises(ValueError, match="n_samples must be at least 2"):
