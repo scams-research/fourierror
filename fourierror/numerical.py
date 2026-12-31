@@ -54,6 +54,19 @@ def dft(
     """
     Perform a numerical discrete Fourier transform.
 
+    Examples
+    --------
+    >>> import scipp as sc
+    >>> from fourierror.numerical import dft
+    >>> data = sc.DataArray(
+    ...     data=sc.arange("time", 1.0, 5.0, 1.0),
+    ...     coords={"time": sc.arange("time", 0.0, 4.0, 1.0, unit="s")},
+    ... )
+    >>> data.variances = [0.1] * 4
+    >>> result = dft(data, coord="time", n_samples=10, random_state=0)
+    >>> sorted(result.keys())
+    ['imag', 'real']
+
     :param data: A one-dimensional scipp DataArray with variances, holding the
         data to be Fourier transformed. Its variances are taken as
         uncorrelated, unless it is a
@@ -110,6 +123,19 @@ def fft(
 ) -> sc.DataGroup[sc.DataArray]:
     """
     Perform a numerical fast Fourier transform.
+
+    Examples
+    --------
+    >>> import scipp as sc
+    >>> from fourierror.numerical import fft
+    >>> data = sc.DataArray(
+    ...     data=sc.arange("time", 1.0, 5.0, 1.0),
+    ...     coords={"time": sc.arange("time", 0.0, 4.0, 1.0, unit="s")},
+    ... )
+    >>> data.variances = [0.1] * 4
+    >>> result = fft(data, coord="time", n_samples=10, random_state=0)
+    >>> sorted(result.keys())
+    ['imag', 'real']
 
     :param data: A one-dimensional scipp DataArray with variances, holding the
         data to be Fourier transformed. Its variances are taken as
