@@ -99,6 +99,7 @@ def dft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )
 
 
@@ -159,4 +160,5 @@ def fft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )

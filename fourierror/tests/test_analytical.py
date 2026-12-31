@@ -10,6 +10,7 @@ import scipp as sc
 
 from fourierror import analytical
 from fourierror.data_array import CovDataArray
+from fourierror.variable import CovVariable
 
 from .helpers import cov_matrix, covariance_of_input, dft_jacobians, make_coord
 
@@ -155,3 +156,34 @@ def test_input_is_not_modified(method, data):
     )
     if isinstance(data, CovDataArray):
         np.testing.assert_array_equal(cov_matrix(data), cov_matrix(before))
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_output_carries_input_unit(method):
+    """The transform is linear with dimensionless coefficients, so the unit
+    of the input data must be preserved on values and covariance."""
+    n = 8
+    da = sc.DataArray(
+        data=sc.array(
+            dims=["x"], values=np.ones(n), variances=np.full(n, 0.1), unit="m"
+        ),
+        coords={"x": make_coord(n)},
+    )
+    out = method(da, "x")
+    for key in ("real", "imag"):
+        assert out[key].unit == sc.Unit("m")
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_output_carries_input_unit_with_covariance(method):
+    n = 8
+    rng = np.random.default_rng(0)
+    m = rng.normal(size=(n, n))
+    cov = 0.01 * (m @ m.T) + 0.05 * np.eye(n)
+    cv = CovVariable(dims=["x"], values=rng.normal(size=n), covariance=cov, unit="m")
+    da = CovDataArray(data=cv, coords={"x": make_coord(n)})
+    out = method(da, "x")
+    for key in ("real", "imag"):
+        assert isinstance(out[key], CovDataArray)
+        assert out[key].unit == sc.Unit("m")
+        assert out[key].data.covariance.unit == sc.Unit("m") ** 2
