@@ -54,6 +54,37 @@ def cov_matrix(var):
 # -- construction and invariants -------------------------------------------
 
 
+def test_dtype_is_respected():
+    a = covariance_array(
+        dims=["x"], values=[1.0, 2.0], covariance=COV2, dtype=np.float32
+    )
+    assert a.values.dtype == np.float32
+    assert a.variances.dtype == np.float32
+    assert a.covariance.values.dtype == np.float32
+
+
+def test_default_dtype_is_float64_for_int_input():
+    a = covariance_array(dims=["x"], values=[1, 2], covariance=COV2)
+    assert a.values.dtype == np.float64
+
+
+def test_variable_covariance_is_cast_to_values_dtype():
+    cov_var = sc.array(dims=["x", "x'"], values=COV2)
+    a = covariance_array(
+        dims=["x"], values=[1.0, 2.0], covariance=cov_var, dtype=np.float32
+    )
+    assert a.covariance.values.dtype == np.float32
+
+
+def test_covariance_setter_respects_values_dtype():
+    a = covariance_array(
+        dims=["x"], values=[1.0, 2.0], covariance=COV2, dtype=np.float32
+    )
+    a.covariance = 2 * COV2
+    assert a.covariance.values.dtype == np.float32
+    np.testing.assert_allclose(a.variances, np.diag(2 * COV2), rtol=1e-6)
+
+
 def test_is_a_scipp_variable(a):
     assert isinstance(a, sc.Variable)
     assert a.dims == ("x",)
