@@ -14,8 +14,13 @@ def frequencies(data: sc.DataArray, coord: str) -> sc.Variable:
     :returns: Angular DFT frequencies, ``2 * pi * fftfreq(n, d)``, as a scipp
         Variable with dimension ``omega`` and the reciprocal unit of ``coord``.
     :raises TypeError: If the coordinate is not evenly spaced.
+    :raises ValueError: If ``data`` has fewer than two points.
     """
 
+    if data.values.size < 2:
+        raise ValueError(
+            f"At least two points are required to compute the frequencies, got {data.values.size}."
+        )
     d = data.coords[coord][1:] - data.coords[coord][:-1]
     if not sc.allclose(d, d[0]):
         raise TypeError("Values must be evenly spaced to compute a DFT.")

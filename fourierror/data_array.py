@@ -473,7 +473,19 @@ def _install_unsupported_stubs() -> None:
 
 _install_unsupported_stubs()
 
-for _op in ("__floordiv__", "__mod__", "__and__", "__or__", "__xor__"):
+for _op in (
+    "__floordiv__",
+    "__rfloordiv__",
+    "__mod__",
+    "__rmod__",
+    "__and__",
+    "__rand__",
+    "__or__",
+    "__ror__",
+    "__xor__",
+    "__rxor__",
+    "__rpow__",
+):
     setattr(CovDataArray, _op, _unsupported_method(_op))
 del _op
 

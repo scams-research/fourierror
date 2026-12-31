@@ -46,15 +46,15 @@ def dft(
     :param coord: The coordinate to compute the Fourier transform over.
         It must be evenly spaced; a ``TypeError`` is raised otherwise.
     :param n_samples: Number of samples to use to obtain numerical solution.
-        Optional, defaults to 5000.
+        Optional, defaults to 5000. Must be at least 2.
     :param random_state: Seed or generator passed to the random sampler, to
         enable reproducibility. Optional, defaults to ``None``.
     :param diag_tol: Tolerance used to decide if the output covariance
         matrices are diagonal. Optional, defaults to 1e-12.
 
     :raises ValueError: If ``data`` is not one-dimensional, has no variances and
-        is not a ``CovDataArray``, or ``coord`` is not a coordinate along the
-        dimension of ``data``.
+        is not a ``CovDataArray``, if ``coord`` is not a coordinate along the
+        dimension of ``data``, or if ``n_samples`` is less than 2.
     :returns: A scipp DataGroup with ``real`` and ``imag`` entries holding the
         sample mean and covariance of ``(2 / n) * numpy.fft.fft`` of the
         samples, on an ``omega`` axis of angular frequencies (see
@@ -62,6 +62,7 @@ def dft(
         Each entry is a :class:`~fourierror.data_array.CovDataArray` if its
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
     """
+    _validate_n_samples(n_samples)
     validate_input(data, coord)
     freq = frequencies(data, coord)
 
@@ -80,6 +81,7 @@ def dft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )
 
 
@@ -101,15 +103,15 @@ def fft(
     :param coord: The coordinate to compute the fast Fourier transform over.
         It must be evenly spaced; a ``TypeError`` is raised otherwise.
     :param n_samples: Number of samples to use to obtain numerical solution.
-        Optional, defaults to 5000.
+        Optional, defaults to 5000. Must be at least 2.
     :param random_state: Seed or generator passed to the random sampler, to
         enable reproducibility. Optional, defaults to ``None``.
     :param diag_tol: Tolerance used to decide if the output covariance
         matrices are diagonal. Optional, defaults to 1e-12.
 
     :raises ValueError: If ``data`` is not one-dimensional, has no variances and
-        is not a ``CovDataArray``, or ``coord`` is not a coordinate along the
-        dimension of ``data``.
+        is not a ``CovDataArray``, if ``coord`` is not a coordinate along the
+        dimension of ``data``, or if ``n_samples`` is less than 2.
     :returns: A scipp DataGroup with ``real`` and ``imag`` entries holding the
         sample mean and covariance of ``(2 / n) * numpy.fft.fft`` of the
         samples, on an ``omega`` axis of angular frequencies (see
@@ -117,7 +119,12 @@ def fft(
         Each entry is a :class:`~fourierror.data_array.CovDataArray` if its
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
     """
+    _validate_n_samples(n_samples)
     validate_input(data, coord)
+    if data.values.size < 2:
+        raise ValueError(
+            f"At least two points are required to compute the frequencies, got {data.values.size}."
+        )
     d = data.coords[coord][1:] - data.coords[coord][:-1]
     if not sc.allclose(d, d[0]):
         raise TypeError("Values must be evenly spaced to compute a DFT.")
@@ -140,4 +147,5 @@ def fft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )
