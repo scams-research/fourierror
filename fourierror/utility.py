@@ -53,9 +53,11 @@ def is_diagonal(A, tol=1e-12) -> bool:
     if A.size == 0:
         return True
     diagonal = np.diag(A)
-    off_diagonal = A - np.diag(diagonal)
     scale = np.abs(diagonal).max()
-    return bool(np.all(np.abs(off_diagonal) <= tol * scale))
+    # allclose's rtol scales with the second argument, which is zero at every
+    # off-diagonal position, so the relative tolerance goes through a
+    # scale-adjusted atol instead.
+    return bool(np.allclose(A, np.diag(diagonal), atol=tol * scale, rtol=0.0))
 
 
 def construct_output(
