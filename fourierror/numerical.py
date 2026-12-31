@@ -19,7 +19,8 @@ def _generate_mv_norm(data: sc.DataArray) -> multivariate_normal:
 
     :param data: A scipp DataArray to be used to construct the distribution.
 
-    :returns: A scipy.stats.rv_continuous object that can be sampled.
+    :returns: A frozen ``scipy.stats.multivariate_normal`` object that can be
+        sampled.
     """
     if hasattr(data.data, "covariance"):
         cov = data.data.covariance.values
