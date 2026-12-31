@@ -489,7 +489,17 @@ class CovVariable(sc.Variable):
             raise CovarianceError("Exponents with uncertainties are not supported.")
         e = float(exponent) if not isinstance(exponent, sc.Variable) else exponent.value
         values = _values_only(self)
-        return self._chain(values**e, e * values ** (e - 1.0))
+        if e == 0.0:
+            # x**0 is the constant 1, so the derivative is exactly zero
+            # everywhere -- including at x = 0, where the general formula
+            # evaluates to 0 * inf = nan. The derivative of x**e carries
+            # unit unit**(e - 1), i.e. the reciprocal unit here.
+            derivative = sc.zeros(
+                dims=list(values.dims), shape=list(values.shape), unit=values.unit**-1
+            )
+        else:
+            derivative = e * values ** (e - 1.0)
+        return self._chain(values**e, derivative)
 
     # -- elementwise unary functions ----------------------------------------
 

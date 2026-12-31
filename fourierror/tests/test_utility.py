@@ -41,6 +41,17 @@ def test_is_diagonal_accepts_lists():
     assert is_diagonal([[1.0, 0.0], [0.0, 2.0]])
 
 
+def test_is_diagonal_tolerance_is_relative_to_matrix_scale():
+    # Genuine correlation at a tiny absolute scale must not be classified as
+    # diagonal: an absolute tolerance would silently drop the correlation.
+    tiny = np.array([[1e-20, 5e-21], [5e-21, 1e-20]])
+    assert not is_diagonal(tiny)
+    # FFT-style roundoff on a large-scale diagonal matrix should be classified
+    # as diagonal.
+    large = np.array([[1e6, 1e-10], [1e-10, 2e6]])
+    assert is_diagonal(large)
+
+
 def test_returns_data_group_with_real_and_imag():
     out = construct_output(VALUES, -VALUES, DIAG, DIAG, FREQ)
     assert isinstance(out, sc.DataGroup)
@@ -82,3 +93,17 @@ def test_diag_tol_is_forwarded():
     out = construct_output(VALUES, -VALUES, DENSE, DENSE, FREQ, diag_tol=1.0)
     assert type(out["real"]) is sc.DataArray
     np.testing.assert_allclose(out["real"].variances, np.diag(DENSE))
+
+
+def test_unit_is_forwarded():
+    out = construct_output(VALUES, -VALUES, DIAG, DIAG, FREQ, unit="m")
+    for key in ("real", "imag"):
+        assert out[key].unit == sc.Unit("m")
+
+
+def test_unit_is_forwarded_with_covariance():
+    out = construct_output(VALUES, -VALUES, DENSE, DENSE, FREQ, unit="m")
+    for key in ("real", "imag"):
+        assert isinstance(out[key], CovDataArray)
+        assert out[key].unit == sc.Unit("m")
+        assert out[key].data.covariance.unit == sc.Unit("m") ** 2

@@ -114,6 +114,7 @@ def dft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )
 
 
@@ -153,6 +154,10 @@ def fft(
     """
     _validate_n_samples(n_samples)
     validate_input(data, coord)
+    if data.values.size < 2:
+        raise ValueError(
+            f"At least two points are required to compute the frequencies, got {data.values.size}."
+        )
     d = data.coords[coord][1:] - data.coords[coord][:-1]
     if not sc.allclose(d, d[0]):
         raise TypeError("Values must be evenly spaced to compute a DFT.")
@@ -175,4 +180,5 @@ def fft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )
