@@ -28,6 +28,20 @@ def _generate_mv_norm(data: sc.DataArray) -> multivariate_normal:
     return multivariate_normal(mean=data.values, cov=cov, allow_singular=True)
 
 
+def _validate_n_samples(n_samples: int) -> None:
+    """Check that enough samples are requested to estimate a covariance.
+
+    :param n_samples: Number of Monte Carlo samples requested.
+    :raises ValueError: If fewer than two samples are requested: ``rvs``
+        squeezes a single sample to one dimension and ``np.cov`` cannot
+        estimate a covariance from one sample.
+    """
+    if n_samples < 2:
+        raise ValueError(
+            f"n_samples must be at least 2 to estimate a covariance, got {n_samples}."
+        )
+
+
 def dft(
     data: sc.DataArray,
     coord: str,
