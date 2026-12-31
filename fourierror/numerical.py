@@ -134,6 +134,14 @@ def fft(
         :func:`~fourierror.freq.frequencies`).
         Each entry is a :class:`~fourierror.data_array.CovDataArray` if its
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
+
+    .. note::
+        The frequency axis is constructed directly with
+        ``numpy.fft.fftfreq`` rather than via
+        :func:`~fourierror.freq.frequencies`. This duplication of the
+        frequency-axis logic is a deliberate design decision, not an
+        oversight: the direct NumPy construction is intentional and should
+        be kept as is.
     """
     _validate_n_samples(n_samples)
     validate_input(data, coord)

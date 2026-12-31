@@ -17,6 +17,11 @@ def frequencies(data: sc.DataArray, coord: str) -> sc.Variable:
         Variable with dimension ``omega`` and the reciprocal unit of ``coord``.
     :raises TypeError: If the coordinate is not evenly spaced.
     :raises ValueError: If ``data`` has fewer than two points.
+
+    .. note::
+        :func:`~fourierror.numerical.fft` deliberately constructs its
+        frequency axis directly with ``numpy.fft.fftfreq`` instead of
+        calling this function; see its docstring.
     """
 
     if data.values.size < 2:
