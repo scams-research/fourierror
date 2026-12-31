@@ -10,7 +10,6 @@ import scipp as sc
 from scipy.stats import multivariate_normal
 
 from .freq import frequencies
-from .variable import CovVariable
 from .utility import construct_output, validate_input
 
 
@@ -27,24 +26,6 @@ def _generate_mv_norm(data: sc.DataArray) -> multivariate_normal:
     else:
         cov = np.diag(data.variances)
     return multivariate_normal(mean=data.values, cov=cov, allow_singular=True)
-
-
-def _construct_real_imag_arrays(
-    f_samples: np.ndarray,
-) -> tuple[CovVariable, CovVariable]:
-    """
-    Construct the scipp arrays from the samples.
-
-    :param f_samples: Complex samples, with shape ``(n_frequencies, n_samples)``.
-
-    :returns: A tuple of :class:`~fourierror.variable.CovVariable` objects: the
-        sample mean and covariance of the real part, then of the imaginary part.
-    """
-    f_real = f_samples.real
-    real = CovVariable(dims=["omega"], values=f_real.mean(1), covariance=np.cov(f_real))
-    f_imag = f_samples.imag
-    imag = CovVariable(dims=["omega"], values=f_imag.mean(1), covariance=np.cov(f_imag))
-    return real, imag
 
 
 def _validate_n_samples(n_samples: int) -> None:
