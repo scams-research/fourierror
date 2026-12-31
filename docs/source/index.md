@@ -28,21 +28,19 @@ pip install fourierror
 ```python
 import numpy as np
 import scipp as sc
-from fourierror import analytical
-from fourierror.data_array import covariance_data_array
+import fourierror
 
 t = sc.arange("time", 0.0, 6.4, 0.05, unit="s")
 y = sc.sin(sc.to_unit(2 * np.pi * 1.25 * t * sc.scalar(1.0, unit="rad/s"), "rad"))
-covariance = np.full((t.size, t.size), 0.001)
-np.fill_diagonal(covariance, 0.01)
-data = covariance_data_array(data=y, coords={"time": t}, covariance=covariance)
+y.variances = np.full(t.shape, 0.01)
+data = sc.DataArray(data=y, coords={"time": t})
 
-result = analytical.dft(data, coord="time")
+result = fourierror.analytical.dft(data, coord="time")
 result["real"], result["imag"]   # values with (co)variances on an "omega" axis
 ```
 
 **Input.** A one-dimensional `scipp.DataArray` with variances, and the name of an evenly spaced coordinate to transform over (unevenly spaced coordinates raise a `TypeError`).
-Plain `DataArray` variances are treated as uncorrelated; the example instead uses a `fourierror.data_array.CovDataArray` to propagate a full covariance matrix with off-diagonal correlations.
+The variances are treated as uncorrelated; to supply correlated uncertainties, pass a `fourierror.data_array.CovDataArray`, whose full covariance matrix is propagated.
 
 **Output.** A `scipp.DataGroup` with `"real"` and `"imag"` entries:
 
