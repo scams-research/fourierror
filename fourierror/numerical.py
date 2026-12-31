@@ -5,14 +5,12 @@ input values and covariance, each sample is transformed, and the mean and
 covariance of the transformed samples are returned.
 """
 
-from typing import Any
-
 import numpy as np
 import scipp as sc
 from scipy.stats import multivariate_normal
 
+from .data_array import CovDataArray
 from .freq import frequencies
-from .variable import CovVariable
 from .utility import construct_output, validate_input
 
 
@@ -22,31 +20,28 @@ def _generate_mv_norm(data: sc.DataArray) -> multivariate_normal:
 
     :param data: A scipp DataArray to be used to construct the distribution.
 
-    :returns: A scipy.stats.rv_continuous object that can be sampled.
+    :returns: A frozen ``scipy.stats.multivariate_normal`` object that can be
+        sampled.
     """
-    if hasattr(data.data, "covariance"):
-        cov = data.data.covariance.values
+    if isinstance(data, CovDataArray):
+        cov = data._covariance_matrix()
     else:
         cov = np.diag(data.variances)
     return multivariate_normal(mean=data.values, cov=cov, allow_singular=True)
 
 
-def _construct_real_imag_arrays(
-    f_samples: np.ndarray[Any, Any],
-) -> tuple[CovVariable, CovVariable]:
-    """
-    Construct the scipp arrays from the samples.
+def _validate_n_samples(n_samples: int) -> None:
+    """Check that enough samples are requested to estimate a covariance.
 
-    :param f_samples: Complex samples, with shape ``(n_frequencies, n_samples)``.
-
-    :returns: A tuple of :class:`~fourierror.variable.CovVariable` objects: the
-        sample mean and covariance of the real part, then of the imaginary part.
+    :param n_samples: Number of Monte Carlo samples requested.
+    :raises ValueError: If fewer than two samples are requested: ``rvs``
+        squeezes a single sample to one dimension and ``np.cov`` cannot
+        estimate a covariance from one sample.
     """
-    f_real = f_samples.real
-    real = CovVariable(dims=["omega"], values=f_real.mean(1), covariance=np.cov(f_real))
-    f_imag = f_samples.imag
-    imag = CovVariable(dims=["omega"], values=f_imag.mean(1), covariance=np.cov(f_imag))
-    return real, imag
+    if n_samples < 2:
+        raise ValueError(
+            f"n_samples must be at least 2 to estimate a covariance, got {n_samples}."
+        )
 
 
 def dft(
@@ -67,15 +62,15 @@ def dft(
     :param coord: The coordinate to compute the Fourier transform over.
         It must be evenly spaced; a ``TypeError`` is raised otherwise.
     :param n_samples: Number of samples to use to obtain numerical solution.
-        Optional, defaults to 5000.
+        Optional, defaults to 5000. Must be at least 2.
     :param random_state: Seed or generator passed to the random sampler, to
         enable reproducibility. Optional, defaults to ``None``.
     :param diag_tol: Tolerance used to decide if the output covariance
         matrices are diagonal. Optional, defaults to 1e-12.
 
     :raises ValueError: If ``data`` is not one-dimensional, has no variances and
-        is not a ``CovDataArray``, or ``coord`` is not a coordinate along the
-        dimension of ``data``.
+        is not a ``CovDataArray``, if ``coord`` is not a coordinate along the
+        dimension of ``data``, or if ``n_samples`` is less than 2.
     :returns: A scipp DataGroup with ``real`` and ``imag`` entries holding the
         sample mean and covariance of ``(2 / n) * numpy.fft.fft`` of the
         samples, on an ``omega`` axis of angular frequencies (see
@@ -83,6 +78,7 @@ def dft(
         Each entry is a :class:`~fourierror.data_array.CovDataArray` if its
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
     """
+    _validate_n_samples(n_samples)
     validate_input(data, coord)
     freq = frequencies(data, coord)
 
@@ -101,6 +97,7 @@ def dft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )
 
 
@@ -122,15 +119,15 @@ def fft(
     :param coord: The coordinate to compute the fast Fourier transform over.
         It must be evenly spaced; a ``TypeError`` is raised otherwise.
     :param n_samples: Number of samples to use to obtain numerical solution.
-        Optional, defaults to 5000.
+        Optional, defaults to 5000. Must be at least 2.
     :param random_state: Seed or generator passed to the random sampler, to
         enable reproducibility. Optional, defaults to ``None``.
     :param diag_tol: Tolerance used to decide if the output covariance
         matrices are diagonal. Optional, defaults to 1e-12.
 
     :raises ValueError: If ``data`` is not one-dimensional, has no variances and
-        is not a ``CovDataArray``, or ``coord`` is not a coordinate along the
-        dimension of ``data``.
+        is not a ``CovDataArray``, if ``coord`` is not a coordinate along the
+        dimension of ``data``, or if ``n_samples`` is less than 2.
     :returns: A scipp DataGroup with ``real`` and ``imag`` entries holding the
         sample mean and covariance of ``(2 / n) * numpy.fft.fft`` of the
         samples, on an ``omega`` axis of angular frequencies (see
@@ -138,7 +135,12 @@ def fft(
         Each entry is a :class:`~fourierror.data_array.CovDataArray` if its
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
     """
+    _validate_n_samples(n_samples)
     validate_input(data, coord)
+    if data.values.size < 2:
+        raise ValueError(
+            f"At least two points are required to compute the frequencies, got {data.values.size}."
+        )
     d = data.coords[coord][1:] - data.coords[coord][:-1]
     if not sc.allclose(d, d[0]):
         raise TypeError("Values must be evenly spaced to compute a DFT.")
@@ -161,4 +163,5 @@ def fft(
         np.cov(f_samples.imag),
         freq,
         diag_tol=diag_tol,
+        unit=data.unit,
     )

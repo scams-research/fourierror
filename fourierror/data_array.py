@@ -194,13 +194,12 @@ class CovDataArray(sc.DataArray):
 
     @covariance.setter
     def covariance(self, cov: Any) -> None:
-        """The full covariance matrix of the data, i.e. ``self.data.covariance``.
+        """Replace the full covariance matrix of the data.
 
-        A copy, for the same reason as
-        :attr:`~fourierror.variable.CovVariable.covariance`: writing through the
-        accessor would otherwise mutate internal state and leave the C++-side
-        variances stale, with no error. Assigning replaces the covariance and
-        updates the variances to match.
+        Assigning replaces the covariance and updates the variances to match
+        its diagonal. Use the getter to read the covariance; it returns a
+        copy, for the same reason as
+        :attr:`~fourierror.variable.CovVariable.covariance`.
         """
         self.data = CovVariable.from_variable(
             sc.DataArray.data.fget(self),  # type: ignore[attr-defined]
@@ -211,6 +210,17 @@ class CovDataArray(sc.DataArray):
     def correlation(self) -> sc.Variable:
         """The correlation matrix of the data."""
         return self.data.correlation
+
+    def _covariance_matrix(self) -> np.ndarray:
+        """The covariance as an ``(n, n)`` array, without copying.
+
+        Internal helper for consumers in this package: the public
+        ``covariance`` property returns a copy to protect the
+        ``variances == diag(covariance)`` invariant, which makes it unsafe
+        to use in hot paths where the matrix is only read.
+        """
+        n = int(np.prod(self.shape, dtype=int))
+        return np.asarray(self._covariance.values).reshape(n, n)
 
     def __repr__(self) -> str:
         """Return the scipp representation, prefixed with the class name."""
@@ -473,7 +483,19 @@ def _install_unsupported_stubs() -> None:
 
 _install_unsupported_stubs()
 
-for _op in ("__floordiv__", "__mod__", "__and__", "__or__", "__xor__"):
+for _op in (
+    "__floordiv__",
+    "__rfloordiv__",
+    "__mod__",
+    "__rmod__",
+    "__and__",
+    "__rand__",
+    "__or__",
+    "__ror__",
+    "__xor__",
+    "__rxor__",
+    "__rpow__",
+):
     setattr(CovDataArray, _op, _unsupported_method(_op))
 del _op
 

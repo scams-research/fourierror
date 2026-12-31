@@ -140,7 +140,9 @@ class CovVariable(sc.Variable):
     unit:
         Physical unit of the values; the covariance carries ``unit**2``.
     dtype:
-        Element type, deduced from ``values`` if omitted.
+        Element type, deduced from ``values`` if omitted; defaults to float64.
+        The covariance and variances always match it, as scipp requires
+        values and variances to share a dtype.
 
     Examples
     --------
@@ -174,8 +176,10 @@ class CovVariable(sc.Variable):
         """Create the variable; see the class docstring for the parameters."""
         dims = tuple(dims)
         _check_dim_labels(dims)
-        values = np.asarray(values, dtype=np.float64)
-        cov = self._coerce_covariance(covariance, dims, values.shape, unit)
+        values = np.asarray(values, dtype=np.float64 if dtype is None else dtype)
+        cov = self._coerce_covariance(
+            covariance, dims, values.shape, unit, values.dtype
+        )
         n = int(np.prod(values.shape, dtype=int))
         variances = np.diag(_matrix(cov, n)).reshape(values.shape).copy()
         super().__init__(
@@ -191,29 +195,38 @@ class CovVariable(sc.Variable):
 
     @staticmethod
     def _coerce_covariance(
-        covariance: Any, dims: tuple[str, ...], shape: tuple[int, ...], unit: Any
+        covariance: Any,
+        dims: tuple[str, ...],
+        shape: tuple[int, ...],
+        unit: Any,
+        dtype: Any,
     ) -> sc.Variable:
         """Convert ``covariance`` to a ``Variable`` in the canonical layout.
 
         ``None`` gives a zero covariance; a ``Variable`` is transposed and
         converted to ``unit**2``; anything else is reshaped to
-        ``(*shape, *shape)``.
+        ``(*shape, *shape)``. The result always has ``dtype``, matching the
+        values, as scipp requires variances and values to share a dtype.
         """
         cov_dims = _cov_dims(dims)
         cov_shape = (*shape, *shape)
         cov_unit = _as_unit(unit) ** 2
         if covariance is None:
-            return sc.zeros(dims=list(cov_dims), shape=list(cov_shape), unit=cov_unit)
+            return sc.zeros(
+                dims=list(cov_dims), shape=list(cov_shape), unit=cov_unit, dtype=dtype
+            )
         if isinstance(covariance, sc.Variable):
             cov = _values_only(covariance)
             if tuple(cov.dims) != cov_dims:
                 cov = cov.transpose(list(cov_dims))
             if cov.unit != cov_unit:
                 cov = cov.to(unit=cov_unit)
+            if cov.values.dtype != dtype:
+                cov = cov.to(dtype=dtype)
             return cov.copy()
         return sc.array(
             dims=list(cov_dims),
-            values=np.asarray(covariance, dtype=np.float64).reshape(cov_shape),
+            values=np.asarray(covariance, dtype=dtype).reshape(cov_shape),
             unit=cov_unit,
         )
 
@@ -255,16 +268,15 @@ class CovVariable(sc.Variable):
 
     @covariance.setter
     def covariance(self, cov: Any) -> None:
-        """The full covariance matrix, with dims ``(*dims, *mirror(dims))``.
+        """Replace the full covariance matrix, with dims ``(*dims, *mirror(dims))``.
 
-        A copy. Returning the stored matrix would let a caller write through the
-        accessor -- ``var.covariance.values[0, 0] = x`` -- and leave the
-        ``variances == diag(covariance)`` invariant broken with no error. Bind
-        it to a local name if you read it repeatedly; it is ``N x N``. Assigning
-        replaces the covariance and updates the variances to match.
+        Assigning replaces the covariance and updates the variances to match
+        its diagonal. Use the getter to read the covariance; it returns a
+        copy, so bind it to a local name if you read it repeatedly (it is
+        ``N x N``).
         """
         cov = self._coerce_covariance(
-            cov, tuple(self.dims), tuple(self.shape), self.unit
+            cov, tuple(self.dims), tuple(self.shape), self.unit, self.values.dtype
         )
         self._covariance = cov
         sc.Variable.variances.fset(  # type: ignore[attr-defined]
@@ -489,7 +501,19 @@ class CovVariable(sc.Variable):
             raise CovarianceError("Exponents with uncertainties are not supported.")
         e = float(exponent) if not isinstance(exponent, sc.Variable) else exponent.value
         values = _values_only(self)
-        return self._chain(values**e, e * values ** (e - 1.0))
+        if e == 0.0:
+            # x**0 is the constant 1, so the derivative is exactly zero
+            # everywhere -- including at x = 0, where the general formula
+            # evaluates to 0 * inf = nan. The derivative of x**e carries
+            # unit unit**(e - 1), i.e. the reciprocal unit here.
+            derivative = sc.zeros(
+                dims=list(values.dims),
+                shape=list(values.shape),
+                unit=cast(sc.Unit, values.unit) ** -1,
+            )
+        else:
+            derivative = e * values ** (e - 1.0)
+        return self._chain(values**e, derivative)
 
     # -- elementwise unary functions ----------------------------------------
 
@@ -783,12 +807,16 @@ for _op in (
     "__rmod__",
     "__imod__",
     "__and__",
+    "__rand__",
     "__or__",
+    "__ror__",
     "__xor__",
+    "__rxor__",
     "__iand__",
     "__ior__",
     "__ixor__",
     "__invert__",
+    "__rpow__",
 ):
     setattr(CovVariable, _op, _unsupported_method(_op))
 del _op
@@ -850,13 +878,27 @@ _LOSSY = (
 _ORIGINAL_FUNCTIONS: dict[str, Any] = {}
 
 
-def _contains_covariance(obj: Any, _depth: int = 0) -> bool:
-    """Whether a covariance-carrying object is anywhere inside an argument.
+_COVARIANCE_TYPES: tuple[type, ...] | None = None
 
-    Duck-typed on ``_covariance`` so that ``CovDataArray`` is recognised
-    without importing it (that module imports this one).
+
+def _covariance_types() -> tuple[type, ...]:
+    """The covariance-carrying classes, resolved once on first use.
+
+    Resolved lazily because :mod:`fourierror.data_array` imports this module,
+    so a module-level import would be circular. Caching keeps the per-call
+    cost of the checks below at a single ``isinstance``.
     """
-    if isinstance(obj, sc.Variable | sc.DataArray) and hasattr(obj, "_covariance"):
+    global _COVARIANCE_TYPES
+    if _COVARIANCE_TYPES is None:
+        from .data_array import CovDataArray
+
+        _COVARIANCE_TYPES = (CovVariable, CovDataArray)
+    return _COVARIANCE_TYPES
+
+
+def _contains_covariance(obj: Any, _depth: int = 0) -> bool:
+    """Whether a covariance-carrying object is anywhere inside an argument."""
+    if isinstance(obj, _covariance_types()):
         return True
     if _depth > 3:
         return False
@@ -974,7 +1016,7 @@ def _make_deferring_operator(original: Any) -> Any:
     @functools.wraps(original)
     def wrapper(self: Any, other: Any) -> Any:
         """Return ``NotImplemented`` if ``other`` carries a covariance."""
-        if hasattr(other, "_covariance"):
+        if isinstance(other, _covariance_types()):
             # Hand the operation to the covariance-carrying operand's reflected
             # method. Python only does this automatically when the right operand
             # is a *subclass* of the left one's type, which is not the case for

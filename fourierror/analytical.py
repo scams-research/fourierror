@@ -8,6 +8,7 @@ matrix and ``C`` the covariance of the input.
 import numpy as np
 import scipp as sc
 
+from .data_array import CovDataArray
 from .freq import frequencies
 from .utility import construct_output, validate_input
 
@@ -40,8 +41,8 @@ def dft(
     validate_input(data, coord)
     freq = frequencies(data, coord)
 
-    if hasattr(data.data, "covariance"):
-        cov = data.data.covariance.values
+    if isinstance(data, CovDataArray):
+        cov = data._covariance_matrix()
     else:
         cov = np.diag(data.variances)
 
@@ -58,14 +59,14 @@ def dft(
     cos = (2 / data.values.size) * np.cos(theta)
     sin = (2 / data.values.size) * np.sin(theta)
 
-    dft_matrix = cos + 1j * sin
-
-    f = dft_matrix @ data.values
+    f = cos @ data.values + 1j * (sin @ data.values)
 
     var_real = cos @ cov @ cos.T
     var_imag = sin @ cov @ sin.T
 
-    return construct_output(f.real, f.imag, var_real, var_imag, freq, diag_tol=diag_tol)
+    return construct_output(
+        f.real, f.imag, var_real, var_imag, freq, diag_tol=diag_tol, unit=data.unit
+    )
 
 
 def fft(
@@ -99,8 +100,8 @@ def fft(
     validate_input(data, coord)
     freq = frequencies(data, coord)
 
-    if hasattr(data.data, "covariance"):
-        cov = data.data.covariance.values
+    if isinstance(data, CovDataArray):
+        cov = data._covariance_matrix()
     else:
         cov = np.diag(data.variances)
 
@@ -116,4 +117,6 @@ def fft(
     var_real = scale * (p.real + q.real) / 2
     var_imag = scale * (q.real - p.real) / 2
 
-    return construct_output(f.real, f.imag, var_real, var_imag, freq, diag_tol=diag_tol)
+    return construct_output(
+        f.real, f.imag, var_real, var_imag, freq, diag_tol=diag_tol, unit=data.unit
+    )

@@ -54,6 +54,37 @@ def cov_matrix(var):
 # -- construction and invariants -------------------------------------------
 
 
+def test_dtype_is_respected():
+    a = covariance_array(
+        dims=["x"], values=[1.0, 2.0], covariance=COV2, dtype=np.float32
+    )
+    assert a.values.dtype == np.float32
+    assert a.variances.dtype == np.float32
+    assert a.covariance.values.dtype == np.float32
+
+
+def test_default_dtype_is_float64_for_int_input():
+    a = covariance_array(dims=["x"], values=[1, 2], covariance=COV2)
+    assert a.values.dtype == np.float64
+
+
+def test_variable_covariance_is_cast_to_values_dtype():
+    cov_var = sc.array(dims=["x", "x'"], values=COV2)
+    a = covariance_array(
+        dims=["x"], values=[1.0, 2.0], covariance=cov_var, dtype=np.float32
+    )
+    assert a.covariance.values.dtype == np.float32
+
+
+def test_covariance_setter_respects_values_dtype():
+    a = covariance_array(
+        dims=["x"], values=[1.0, 2.0], covariance=COV2, dtype=np.float32
+    )
+    a.covariance = 2 * COV2
+    assert a.covariance.values.dtype == np.float32
+    np.testing.assert_allclose(a.variances, np.diag(2 * COV2), rtol=1e-6)
+
+
 def test_is_a_scipp_variable(a):
     assert isinstance(a, sc.Variable)
     assert a.dims == ("x",)
@@ -201,6 +232,25 @@ def test_power_matches_reference():
     a = covariance_array(dims=["x"], values=[1.0, 2.0], covariance=COV2)
     expected = reference_propagate(lambda v: v**3, [1.0, 2.0], COV2)
     np.testing.assert_allclose(cov_matrix(a**3), expected, rtol=1e-5)
+
+
+def test_zero_power_has_exactly_zero_covariance():
+    # x**0 is constant, so the covariance must be exactly zero -- including
+    # for elements whose value is 0, where the general derivative formula
+    # evaluates to 0 * inf = nan.
+    a = covariance_array(dims=["x"], values=[0.0, 2.0], covariance=COV2)
+    result = a**0
+    np.testing.assert_array_equal(result.values, [1.0, 1.0])
+    np.testing.assert_array_equal(result.variances, [0.0, 0.0])
+    np.testing.assert_array_equal(cov_matrix(result), np.zeros((2, 2)))
+
+
+def test_zero_power_with_unit():
+    a = covariance_array(dims=["x"], values=[0.0, 2.0], covariance=COV2, unit="m")
+    result = a**0
+    assert result.unit == sc.Unit("dimensionless")
+    assert result.covariance.unit == sc.Unit("dimensionless")
+    np.testing.assert_array_equal(cov_matrix(result), np.zeros((2, 2)))
 
 
 @pytest.mark.parametrize(
@@ -488,6 +538,19 @@ def test_operators_without_covariance_meaning_raise(a, op):
         getattr(a, op)(a)
 
 
+@pytest.mark.parametrize("op", ["__rpow__", "__rand__", "__ror__", "__rxor__"])
+def test_reflected_operators_without_covariance_meaning_raise(a, op):
+    with pytest.raises(CovarianceError):
+        getattr(a, op)(a)
+
+
+def test_reflected_power_raises_with_operator_syntax(a):
+    # Previously fell through to scipp's C++ __rpow__ and raised a
+    # VariancesError instead of the library's CovarianceError.
+    with pytest.raises(CovarianceError):
+        2.0**a
+
+
 def test_comparisons_still_return_plain_variables(a):
     """Boolean results carry no uncertainty, so degrading there is correct."""
     assert type(a == a) is sc.Variable
@@ -547,6 +610,30 @@ def test_uninstall_dispatch_restores_scipp(a):
     install_dispatch()
     uninstall_dispatch()
     assert type(sc.sum(sc.DataGroup({"a": a}), "x")["a"]) is sc.Variable
+
+
+# -- covariance detection ---------------------------------------------------
+
+
+def test_contains_covariance_detects_both_classes(a):
+    from fourierror.data_array import CovDataArray
+    from fourierror.variable import _contains_covariance
+
+    da = CovDataArray(data=a, coords={"x": sc.arange("x", 3.0)})
+    assert _contains_covariance(a)
+    assert _contains_covariance(da)
+    assert _contains_covariance(sc.DataGroup({"a": a}))
+    assert _contains_covariance([da])
+    assert not _contains_covariance(sc.array(dims=["x"], values=[1.0]))
+
+
+def test_contains_covariance_ignores_foreign_covariance_attributes():
+    from fourierror.variable import _contains_covariance
+
+    class Foreign:
+        _covariance = None
+
+    assert not _contains_covariance(Foreign())
 
 
 # -- construction edge cases ------------------------------------------------

@@ -53,6 +53,15 @@ def test_uneven_spacing_raises():
         frequencies(da, "x")
 
 
+def test_single_point_raises():
+    da = sc.DataArray(
+        data=sc.array(dims=["x"], values=[1.0], variances=[0.1]),
+        coords={"x": make_coord(1)},
+    )
+    with pytest.raises(ValueError, match="least two points"):
+        frequencies(da, "x")
+
+
 def test_missing_coord_raises():
     da = sc.DataArray(data=sc.zeros(dims=["x"], shape=[4]), coords={"x": make_coord(4)})
     with pytest.raises(KeyError):
