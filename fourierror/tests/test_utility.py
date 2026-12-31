@@ -41,6 +41,17 @@ def test_is_diagonal_accepts_lists():
     assert is_diagonal([[1.0, 0.0], [0.0, 2.0]])
 
 
+def test_is_diagonal_tolerance_is_relative_to_matrix_scale():
+    # Genuine correlation at a tiny absolute scale must not be classified as
+    # diagonal: an absolute tolerance would silently drop the correlation.
+    tiny = np.array([[1e-20, 5e-21], [5e-21, 1e-20]])
+    assert not is_diagonal(tiny)
+    # FFT-style roundoff on a large-scale diagonal matrix should be classified
+    # as diagonal.
+    large = np.array([[1e6, 1e-10], [1e-10, 2e6]])
+    assert is_diagonal(large)
+
+
 def test_returns_data_group_with_real_and_imag():
     out = construct_output(VALUES, -VALUES, DIAG, DIAG, FREQ)
     assert isinstance(out, sc.DataGroup)

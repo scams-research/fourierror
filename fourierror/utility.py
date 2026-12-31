@@ -41,13 +41,23 @@ def is_diagonal(A, tol=1e-12) -> bool:
     """Check whether a matrix is diagonal to within a tolerance.
 
     :param A: The matrix to check, as anything ``numpy.asarray`` accepts.
-    :param tol: Absolute tolerance on the off-diagonal elements. Optional,
-        defaults to 1e-12.
+    :param tol: Relative tolerance on the off-diagonal elements: an
+        off-diagonal element is considered zero when it is within
+        ``tol * max(abs(diag(A)))`` of zero. Relative (rather than absolute)
+        scaling keeps the check meaningful at any magnitude of the
+        covariance. Optional, defaults to 1e-12.
 
     :returns: ``True`` if every off-diagonal element is within ``tol`` of zero.
     """
     A = np.asarray(A)
-    return np.allclose(A, np.diag(np.diag(A)), atol=tol)
+    if A.size == 0:
+        return True
+    diagonal = np.diag(A)
+    scale = np.abs(diagonal).max()
+    # allclose's rtol scales with the second argument, which is zero at every
+    # off-diagonal position, so the relative tolerance goes through a
+    # scale-adjusted atol instead.
+    return bool(np.allclose(A, np.diag(diagonal), atol=tol * scale, rtol=0.0))
 
 
 def construct_output(
