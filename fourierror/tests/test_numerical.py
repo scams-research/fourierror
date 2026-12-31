@@ -115,6 +115,13 @@ def test_uneven_spacing_raises(method):
 
 
 @pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("n_samples", [0, 1])
+def test_too_few_samples_raises(method, plain_data, n_samples):
+    with pytest.raises(ValueError, match="n_samples must be at least 2"):
+        method(plain_data, "x", n_samples=n_samples)
+
+
+@pytest.mark.parametrize("method", METHODS)
 def test_single_point_raises(method):
     da = sc.DataArray(
         data=sc.array(dims=["x"], values=[1.0], variances=[0.1]),
