@@ -19,6 +19,19 @@ def dft(
     """
     Perform a discrete Fourier transform with analytical uncertainty propagation.
 
+    Examples
+    --------
+    >>> import scipp as sc
+    >>> from fourierror.analytical import dft
+    >>> data = sc.DataArray(
+    ...     data=sc.arange("time", 1.0, 5.0, 1.0),
+    ...     coords={"time": sc.arange("time", 0.0, 4.0, 1.0, unit="s")},
+    ... )
+    >>> data.variances = [0.1] * 4
+    >>> result = dft(data, coord="time")
+    >>> sorted(result.keys())
+    ['imag', 'real']
+
     :param data: A one-dimensional scipp DataArray with variances, holding the
         data to be Fourier transformed. Its variances are taken as
         uncorrelated, unless it is a
@@ -77,6 +90,19 @@ def fft(
 
     Equivalent to :func:`dft`, but uses FFTs for both the values and the
     covariance, so scales better with the number of points.
+
+    Examples
+    --------
+    >>> import scipp as sc
+    >>> from fourierror.analytical import fft
+    >>> data = sc.DataArray(
+    ...     data=sc.arange("time", 1.0, 5.0, 1.0),
+    ...     coords={"time": sc.arange("time", 0.0, 4.0, 1.0, unit="s")},
+    ... )
+    >>> data.variances = [0.1] * 4
+    >>> result = fft(data, coord="time")
+    >>> sorted(result.keys())
+    ['imag', 'real']
 
     :param data: A one-dimensional scipp DataArray with variances, holding the
         data to be Fourier transformed. Its variances are taken as
