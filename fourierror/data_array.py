@@ -211,7 +211,7 @@ class CovDataArray(sc.DataArray):
         """The correlation matrix of the data."""
         return self.data.correlation
 
-    def _covariance_matrix(self) -> np.ndarray:
+    def _covariance_matrix(self) -> np.ndarray[Any, Any]:
         """The covariance as an ``(n, n)`` array, without copying.
 
         Internal helper for consumers in this package: the public
