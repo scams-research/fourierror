@@ -1,6 +1,7 @@
 # fourierror: Uncertainty Propagation Through Fourier Transforms
 
 [![PyPI version](https://badge.fury.io/py/fourierror.svg)](https://badge.fury.io/py/fourierror)
+[![License](https://img.shields.io/github/license/scams-research/fourierror.svg)](https://github.com/scams-research/fourierror/blob/main/LICENSE)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/scams-research/fourierror)
 
 *Real measurements come with uncertainties. Fourier transforms of real measurements should too.*
