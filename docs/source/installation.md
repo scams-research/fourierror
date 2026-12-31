@@ -28,7 +28,7 @@ $ cd fourierror
 $ pip install -e '.[dev]'
 ```
 
-To run the notebooks included in the `docs` directory of the GitHub repository, it is necessary that the `[docs]` installation is performed.
+To run the notebook included in the `docs/source` directory of the GitHub repository, it is necessary that the `[docs]` installation is performed.
 
 ```console
 $ git clone https://github.com/scams-research/fourierror.git
