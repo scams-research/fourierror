@@ -77,7 +77,7 @@ def _canonical(
     return cov
 
 
-def _matrix(cov: sc.Variable, n: int) -> np.ndarray:
+def _matrix(cov: sc.Variable, n: int) -> np.ndarray[Any, Any]:
     """View the canonical covariance as a plain ``(n, n)`` matrix."""
     return np.asarray(cov.values).reshape(n, n)
 

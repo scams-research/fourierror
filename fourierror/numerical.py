@@ -5,6 +5,8 @@ input values and covariance, each sample is transformed, and the mean and
 covariance of the transformed samples are returned.
 """
 
+from typing import Any
+
 import numpy as np
 import scipp as sc
 from scipy.stats import multivariate_normal
@@ -30,7 +32,7 @@ def _generate_mv_norm(data: sc.DataArray) -> multivariate_normal:
 
 
 def _construct_real_imag_arrays(
-    f_samples: np.ndarray,
+    f_samples: np.ndarray[Any, Any],
 ) -> tuple[CovVariable, CovVariable]:
     """
     Construct the scipp arrays from the samples.

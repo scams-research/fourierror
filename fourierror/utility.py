@@ -53,10 +53,10 @@ def is_diagonal(A: Any, tol: float = 1e-12) -> bool:
 
 
 def construct_output(
-    x_real: np.ndarray,
-    x_imag: np.ndarray,
-    var_real: np.ndarray,
-    var_imag: np.ndarray,
+    x_real: np.ndarray[Any, Any],
+    x_imag: np.ndarray[Any, Any],
+    var_real: np.ndarray[Any, Any],
+    var_imag: np.ndarray[Any, Any],
     freq: sc.Variable,
     diag_tol: float = 1e-12,
 ) -> sc.DataGroup[sc.DataArray]:
