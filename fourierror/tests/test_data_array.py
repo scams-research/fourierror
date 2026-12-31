@@ -433,3 +433,23 @@ def test_boolean_mask_indexing(da):
 def test_operators_without_covariance_meaning_raise(da, op):
     with pytest.raises(CovarianceError):
         getattr(da, op)(da)
+
+
+@pytest.mark.parametrize(
+    "op", ["__rfloordiv__", "__rmod__", "__rpow__", "__rand__", "__ror__", "__rxor__"]
+)
+def test_reflected_operators_without_covariance_meaning_raise(da, op):
+    with pytest.raises(CovarianceError):
+        getattr(da, op)(da)
+
+
+def test_reflected_floordiv_raises_with_operator_syntax(da):
+    # Previously fell through to scipp's C++ __rfloordiv__ and raised a
+    # VariancesError instead of the library's CovarianceError.
+    with pytest.raises(CovarianceError):
+        2 // da
+
+
+def test_reflected_power_raises_with_operator_syntax(da):
+    with pytest.raises(CovarianceError):
+        2.0**da

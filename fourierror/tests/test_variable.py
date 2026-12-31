@@ -507,6 +507,19 @@ def test_operators_without_covariance_meaning_raise(a, op):
         getattr(a, op)(a)
 
 
+@pytest.mark.parametrize("op", ["__rpow__", "__rand__", "__ror__", "__rxor__"])
+def test_reflected_operators_without_covariance_meaning_raise(a, op):
+    with pytest.raises(CovarianceError):
+        getattr(a, op)(a)
+
+
+def test_reflected_power_raises_with_operator_syntax(a):
+    # Previously fell through to scipp's C++ __rpow__ and raised a
+    # VariancesError instead of the library's CovarianceError.
+    with pytest.raises(CovarianceError):
+        2.0**a
+
+
 def test_comparisons_still_return_plain_variables(a):
     """Boolean results carry no uncertainty, so degrading there is correct."""
     assert type(a == a) is sc.Variable
