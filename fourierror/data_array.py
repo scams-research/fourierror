@@ -194,13 +194,12 @@ class CovDataArray(sc.DataArray):
 
     @covariance.setter
     def covariance(self, cov: Any) -> None:
-        """The full covariance matrix of the data, i.e. ``self.data.covariance``.
+        """Replace the full covariance matrix of the data.
 
-        A copy, for the same reason as
-        :attr:`~fourierror.variable.CovVariable.covariance`: writing through the
-        accessor would otherwise mutate internal state and leave the C++-side
-        variances stale, with no error. Assigning replaces the covariance and
-        updates the variances to match.
+        Assigning replaces the covariance and updates the variances to match
+        its diagonal. Use the getter to read the covariance; it returns a
+        copy, for the same reason as
+        :attr:`~fourierror.variable.CovVariable.covariance`.
         """
         self.data = CovVariable.from_variable(
             sc.DataArray.data.fget(self),  # type: ignore[union-attr]
