@@ -19,7 +19,7 @@ def frequencies(data: sc.DataArray, coord: str) -> sc.Variable:
 
     if data.values.size < 2:
         raise ValueError(
-            f"Need at least two points to compute a DFT, got {data.values.size}."
+            f"At least two points are required to compute the frequencies, got {data.values.size}."
         )
     d = data.coords[coord][1:] - data.coords[coord][:-1]
     if not sc.allclose(d, d[0]):

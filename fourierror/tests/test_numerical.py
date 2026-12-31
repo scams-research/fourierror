@@ -120,7 +120,7 @@ def test_single_point_raises(method):
         data=sc.array(dims=["x"], values=[1.0], variances=[0.1]),
         coords={"x": make_coord(1)},
     )
-    with pytest.raises(ValueError, match="at least two points"):
+    with pytest.raises(ValueError, match="least two points"):
         method(da, "x")
 
 
