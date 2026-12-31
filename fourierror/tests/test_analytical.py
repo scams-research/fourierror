@@ -147,6 +147,16 @@ def test_uneven_spacing_raises(method):
 
 
 @pytest.mark.parametrize("method", METHODS)
+def test_single_point_raises(method):
+    da = sc.DataArray(
+        data=sc.array(dims=["x"], values=[1.0], variances=[0.1]),
+        coords={"x": make_coord(1)},
+    )
+    with pytest.raises(ValueError, match="least two points"):
+        method(da, "x")
+
+
+@pytest.mark.parametrize("method", METHODS)
 def test_input_is_not_modified(method, data):
     before = data.copy()
     method(data, "x")

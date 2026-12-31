@@ -114,6 +114,16 @@ def test_uneven_spacing_raises(method):
         method(da, "x")
 
 
+@pytest.mark.parametrize("method", METHODS)
+def test_single_point_raises(method):
+    da = sc.DataArray(
+        data=sc.array(dims=["x"], values=[1.0], variances=[0.1]),
+        coords={"x": make_coord(1)},
+    )
+    with pytest.raises(ValueError, match="least two points"):
+        method(da, "x")
+
+
 def test_generate_mv_norm_uses_covariance(correlated_data):
     dist = numerical._generate_mv_norm(correlated_data)
     np.testing.assert_allclose(dist.mean, correlated_data.values)

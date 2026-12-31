@@ -138,6 +138,10 @@ def fft(
         covariance is not diagonal, otherwise a plain ``scipp.DataArray``.
     """
     validate_input(data, coord)
+    if data.values.size < 2:
+        raise ValueError(
+            f"At least two points are required to compute the frequencies, got {data.values.size}."
+        )
     d = data.coords[coord][1:] - data.coords[coord][:-1]
     if not sc.allclose(d, d[0]):
         raise TypeError("Values must be evenly spaced to compute a DFT.")
