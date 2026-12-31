@@ -13,7 +13,9 @@ from .freq import frequencies
 from .utility import construct_output, validate_input
 
 
-def dft(data: sc.DataArray, coord: str, diag_tol: float = 1e-12) -> sc.DataGroup:
+def dft(
+    data: sc.DataArray, coord: str, diag_tol: float = 1e-12
+) -> sc.DataGroup[sc.DataArray]:
     """
     Perform a discrete Fourier transform with analytical uncertainty propagation.
 
@@ -67,7 +69,9 @@ def dft(data: sc.DataArray, coord: str, diag_tol: float = 1e-12) -> sc.DataGroup
     )
 
 
-def fft(data: sc.DataArray, coord: str, diag_tol: float = 1e-12) -> sc.DataGroup:
+def fft(
+    data: sc.DataArray, coord: str, diag_tol: float = 1e-12
+) -> sc.DataGroup[sc.DataArray]:
     """
     Perform a fast Fourier transform with analytical uncertainty propagation.
 

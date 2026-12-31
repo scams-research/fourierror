@@ -36,7 +36,8 @@ path = "fourierror/__init__.py"
 dev = [
     'pytest',
     'pytest-cov',
-    'pre-commit'
+    'pre-commit',
+    'mypy'
 ]
 
 docs = [
@@ -50,3 +51,24 @@ docs = [
 
 [tool.coverage.run]
 source = ['fourierror']
+
+[tool.mypy]
+strict = true
+files = ["fourierror"]
+exclude = "fourierror/tests/"
+
+# scipy does not ship type information.
+[[tool.mypy.overrides]]
+module = "scipy.*"
+ignore_missing_imports = true
+
+# CovVariable and CovDataArray deliberately narrow the signatures of scipp's
+# overloaded pybind11 operators (e.g. `__add__` returns CovVariable where the
+# overloads include Dataset), which mypy flags as incompatible overrides.
+[[tool.mypy.overrides]]
+module = "fourierror.variable"
+disable_error_code = ["override"]
+
+[[tool.mypy.overrides]]
+module = "fourierror.data_array"
+disable_error_code = ["override"]

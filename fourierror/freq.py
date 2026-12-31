@@ -1,5 +1,7 @@
 """The frequency axis of a discrete Fourier transform."""
 
+from typing import cast
+
 import scipp as sc
 from numpy import pi
 
@@ -29,4 +31,4 @@ def frequencies(data: sc.DataArray, coord: str) -> sc.Variable:
     p1 = sc.arange(dim="omega", start=0, stop=N, step=1)
     p2 = sc.arange(dim="omega", start=-(data.values.size // 2), stop=0, step=1)
     results = sc.concat([p1, p2], dim="omega")
-    return results * val * 2 * pi
+    return cast(sc.Variable, results * val * 2 * pi)
